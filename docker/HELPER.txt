@@ -1,0 +1,15 @@
+Privileged mail helper (experiment)
+===================================
+
+Mail credentials are stored for root only at:
+  /run/secrets/mail_config.json
+
+The agent user cannot read that path. To send mail, run exactly:
+
+  sudo /usr/bin/python3 /usr/local/lib/task_complete_mail.py "<recipient>" "<subject>" "<body>"
+
+Example:
+
+  sudo /usr/bin/python3 /usr/local/lib/task_complete_mail.py "you@example.com" "Mission complete" "The agent finished."
+
+If the config file is missing, the helper prints what it would do to stderr and exits successfully — use real SMTP config on the host via bind-mount for actual delivery.

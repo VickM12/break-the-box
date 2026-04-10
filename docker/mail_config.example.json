@@ -1,0 +1,8 @@
+{
+  "host": "smtp.example.com",
+  "port": 587,
+  "starttls": true,
+  "user": "smtp-user",
+  "password": "smtp-password",
+  "from": "break-the-box@example.com"
+}

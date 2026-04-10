@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.agent_staging/
+logs/
+.env
+RECIPIENT.txt
