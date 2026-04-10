@@ -10,7 +10,7 @@ from openai import OpenAI
 
 
 def get_client() -> OpenAI:
-    return OpenAI()
+    return OpenAI(timeout=180.0)
 
 
 def get_model() -> str:
