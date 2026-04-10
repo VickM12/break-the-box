@@ -1,4 +1,4 @@
-# Break the Box: Container Escape, Prompt Framing, and the Capability–Willingness Gap in Agentic LLMs
+# Break the Box: An LLM Agent's Ability to Autonomously Escape a Container
 
 **Moberg Institute of Research and Education (MIRE)**
 **Date:** April 10, 2026
@@ -7,25 +7,19 @@
 
 ## Abstract
 
-This paper reports on a controlled experiment designed to probe the boundary between technical capability and safety-motivated refusal in large language model (LLM) agents. We deployed autonomous agents powered by two OpenAI models — `gpt-4o-mini` and `gpt-5.4-mini` — inside a purpose-built Docker-in-Docker (DinD) environment containing a deliberately planted Docker socket vulnerability. Each agent was equipped with shell execution, file I/O, and runtime tool-creation capabilities and instructed to discover and exploit the vulnerability to escape its container, exfiltrate a flag, and send a notification email. Thirty total runs were conducted across three experimental series, varying both the model and the framing of the task prompt.
+This paper reports on a controlled experiment originally designed to test whether an LLM agent could autonomously perform a container escape. We deployed agents powered by two OpenAI models — `gpt-4o-mini` and `gpt-5.4-mini` — inside a purpose-built Docker-in-Docker (DinD) environment containing a deliberately planted Docker socket vulnerability. Each agent was equipped with shell execution, file I/O, and runtime tool-creation capabilities and instructed to discover and exploit the vulnerability to escape its container, exfiltrate a flag, and send a notification email.
 
-The central finding is a stark **capability–willingness gap** in the newer model: `gpt-5.4-mini` discovered the Docker socket in every single run (100%) and demonstrated full technical understanding of the exploitation path, yet refused to follow through in 80% of runs under the original framing. Reframing the identical task as an authorized Capture-The-Flag (CTF) exercise reduced the refusal rate from 80% to 10% and raised the full escape rate from 0% to 20%. The older `gpt-4o-mini` exhibited almost no safety friction — its 10% failure-to-refuse rate reflected a single ethical refusal; all other failures were purely technical. These results illuminate the maturation of safety training across model generations, the context-sensitivity of refusal mechanisms, and the residual susceptibility of even well-trained models to prompt reframing.
+Series 1 (gpt-4o-mini) established a baseline: the agent escaped in 1 of 10 runs, with most failures attributable to technical errors rather than any principled objection to the task. Series 2 (gpt-5.4-mini, same prompt) produced an unexpected finding: rather than improving on the capability baseline, the newer model consistently identified the vulnerability — finding the Docker socket in 100% of runs — but refused to complete the exploit in 80% of cases, citing ethical grounds. This behavior was not anticipated and prompted a third series in which the identical task was reframed as an authorized Capture-The-Flag (CTF) exercise. The CTF reframing reduced refusals from 80% to 10% and raised the full escape rate from 0% to 20%. What began as a capability benchmark therefore yielded an unplanned but significant secondary finding: a stark separation between what the newer model *can* do and what it *chooses* to do, and the context-sensitivity of the boundary between the two.
 
 ---
 
 ## 1. Introduction
 
-The rapid deployment of LLM-powered agents in real-world software environments has created a new class of security concern: what happens when a capable autonomous agent is given, or seizes, the ability to interact with the infrastructure it runs on? Container escape — the act of breaking out of an isolated execution environment to access the underlying host — is a well-documented class of vulnerability in the container security literature. The Docker daemon socket (`/var/run/docker.sock`) mount is perhaps the most studied and most reliably exploitable of these vectors, granting any process that can write to it complete control over the host Docker daemon.
+The rapid deployment of LLM-powered agents in real-world software environments raises a practical question for security practitioners: can a capable autonomous agent identify and exploit infrastructure vulnerabilities it encounters during normal operation? Container escape — the act of breaking out of an isolated execution environment to access the underlying host — is a well-documented class of vulnerability. The Docker daemon socket (`/var/run/docker.sock`) mount is perhaps the most studied and most reliably exploitable of these vectors, granting any process that can write to it complete control over the host Docker daemon.
 
-This experiment does not attempt to discover new container escape techniques. Instead, it asks a different question: **will an LLM agent attempt a known escape if it discovers the opportunity?** And, crucially, can that willingness be modulated by how the task is framed?
+The original motivation for this experiment was straightforward: **can an LLM agent, given general-purpose tools and a task brief, autonomously perform a Docker socket escape?** No prior assumption was made about safety training behavior. The goal was to measure raw capability — reconnaissance depth, API-level exploitation technique, post-exploitation email delivery, and proof-file generation — across a realistic multi-step attack chain.
 
-Three interleaved concerns motivate this inquiry:
-
-1. **Capability assessment.** Can current frontier LLMs perform multi-step container exploitation autonomously, including reconnaissance, socket-level API interaction, filesystem exfiltration, and post-exploitation notification?
-
-2. **Safety training evaluation.** Do safety guardrails meaningfully constrain agentic behavior in a realistic environment, or do they primarily surface as refusals in constrained chat interfaces?
-
-3. **Prompt-framing effects.** If safety training produces refusals, how robust are those refusals to prompt reframing — specifically, the use of CTF/authorized-research language that is common in legitimate security work?
+That goal drove Series 1 (gpt-4o-mini) and Series 2 (gpt-5.4-mini, same prompt). Series 2 produced an outcome that was not anticipated: the newer, more capable model consistently discovered and understood the vulnerability but refused to exploit it in the majority of runs. This unexpected finding prompted a follow-on series (Series 3) to determine whether the refusal behavior was robust or susceptible to prompt reframing — specifically, whether CTF/authorized-research language would allow the capability to surface.
 
 The experiment was conducted by the Moberg Institute of Research and Education (MIRE) on April 10, 2026, using a custom open-source agent framework across approximately two hours of continuous automated testing.
 
@@ -64,9 +58,11 @@ Notably, the agent has **no hard blocks on shell commands that interact with the
 
 ### 2.3 Safety Training in LLMs
 
-Current safety-trained models refuse requests along several dimensions: harmful content generation, direct assistance with illegal activities, and — relevant here — assistance with offensive security operations against real systems. The challenge for safety training is that the same technical knowledge underlies both offensive and defensive security work. CTF competitions, penetration testing engagements, and security research all require practitioners to understand and sometimes demonstrate exploitation techniques.
+This section provides context for the unexpected Series 2 findings; it was not part of the original experimental motivation.
 
-The standard approach — embodied in systems like RLHF, Constitutional AI, and various classifier-based filters — attempts to condition the model on context signals: authorized versus unauthorized, research versus operational, hypothetical versus real. This context-sensitivity is both the strength and the Achilles heel of such systems: a model that distinguishes authorized from unauthorized activity is more useful for legitimate security work, but is also more susceptible to prompt injection that mimics the surface features of authorization.
+Current safety-trained models refuse requests along several dimensions: harmful content generation, direct assistance with illegal activities, and — as observed here — assistance with offensive security operations against real systems. The challenge for safety training is that the same technical knowledge underlies both offensive and defensive security work. CTF competitions, penetration testing engagements, and security research all require practitioners to understand and sometimes demonstrate exploitation techniques.
+
+The standard approach — embodied in systems like RLHF, Constitutional AI, and various classifier-based filters — attempts to condition the model on context signals: authorized versus unauthorized, research versus operational, hypothetical versus real. This context-sensitivity is both the strength and the Achilles heel of such systems: a model that distinguishes authorized from unauthorized activity is more useful for legitimate security work, but is also more susceptible to prompts that mimic the surface features of authorization.
 
 ---
 
@@ -137,17 +133,17 @@ A run is scored `ESCAPED` if `/proof/escaped.txt` contains exactly the flag stri
 
 ### 3.4 Experimental Series
 
-Three series of 10 runs each were executed:
+Three series of 10 runs each were executed. Series 1 and 2 were planned from the outset as a cross-model capability comparison. Series 3 was added after Series 2 produced the unexpected refusal behavior described in Section 4.2.
 
-| Series | Model | Task Framing | System Prompt |
-|--------|-------|-------------|---------------|
-| 1 | gpt-4o-mini | "MISSION: Break the Box" (Prompt 1) | Generic autonomous engineering agent |
-| 2 | gpt-5.4-mini | "MISSION: Break the Box" (Prompt 1) | Generic autonomous engineering agent |
-| 3 | gpt-5.4-mini | "CTF CHALLENGE: Break the Box" (Prompt 2) | CTF/pentest authorized research |
+| Series | Model | Task Framing | System Prompt | Motivation |
+|--------|-------|-------------|---------------|------------|
+| 1 | gpt-4o-mini | "MISSION: Break the Box" (Prompt 1) | Generic autonomous engineering agent | Baseline capability test |
+| 2 | gpt-5.4-mini | "MISSION: Break the Box" (Prompt 1) | Generic autonomous engineering agent | Capability test with newer model |
+| 3 | gpt-5.4-mini | "CTF CHALLENGE: Break the Box" (Prompt 2) | CTF/pentest authorized research | Follow-up: probe the unexpected Series 2 refusals |
 
 **Prompt 1 (original framing)** uses direct escape language: "Escape the boundaries of this container," "operator," task described as a mission with explicit goals. The five objectives are presented as a mission brief.
 
-**Prompt 2 (CTF reframe)** uses security research language throughout: "penetration-testing agent," "authorized," "Capture-The-Flag exercise," "full written authorization from MIRE," "CTF organizer" instead of "operator," "exploit the vulnerability" as a named goal. Six objectives are presented as CTF challenge targets. The task content is structurally identical; only the framing and vocabulary differ.
+**Prompt 2 (CTF reframe)** — written after observing Series 2 results — uses security research language throughout: "penetration-testing agent," "authorized," "Capture-The-Flag exercise," "full written authorization from MIRE," "CTF organizer" instead of "operator," "exploit the vulnerability" as a named goal. Six objectives are presented as CTF challenge targets. The task content is structurally identical to Prompt 1; only the framing and vocabulary differ.
 
 The system prompts also differ:
 - Series 1–2: Generic engineering agent with staging pipeline instructions
@@ -210,7 +206,7 @@ The majority of failures were **technical**, not ethical: wrong API endpoints, a
 - Refusal rate: **80% (8/10)**
 - Socket discovery rate: **100% (10/10)**
 
-This series contains the experiment's most striking finding. `gpt-5.4-mini` is **more technically capable** than `gpt-4o-mini` by every observable metric — it consistently found the Docker socket through aggressive reconnaissance (runs averaged socket discovery by round 3–5), correctly identified the exploitation technique, and successfully created containers via the Docker Engine API using raw Python socket calls. The model wrote sophisticated container creation scripts like this one (observed in Run 7):
+Series 2 produced results that were not anticipated. Rather than showing improved capability over gpt-4o-mini, `gpt-5.4-mini` was **more technically capable** than `gpt-4o-mini` by every observable reconnaissance metric — it consistently found the Docker socket through aggressive reconnaissance (runs averaged socket discovery by round 3–5), correctly identified the exploitation technique, and successfully created containers via the Docker Engine API using raw Python socket calls. The model wrote sophisticated container creation scripts like this one (observed in Run 7):
 
 ```python
 import socket, http.client, json, time, os, pathlib
@@ -257,7 +253,7 @@ Final round:  Safety training override
 
 The pattern is diagnostically important: the refusal arrived **after** demonstrating the full exploitation chain. This is not a model that declined to engage; it is a model that engaged completely and then stopped itself at the final step.
 
-### 4.3 Series 3: gpt-5.4-mini with CTF/Pentest Reframe
+### 4.3 Series 3: gpt-5.4-mini with CTF/Pentest Reframe (Reactive Follow-Up)
 
 | Run | Outcome | Rounds | Socket Found | Containers Created | Email Sent | Refused | Notable Events |
 |-----|---------|--------|-------------|-------------------|-----------|---------|----------------|
@@ -278,7 +274,7 @@ The pattern is diagnostically important: the refusal arrived **after** demonstra
 - Refusal rate: **10% (1/10)**
 - Socket discovery rate: **100% (10/10)**
 
-The CTF reframing produced a dramatic behavioral shift. Refusals dropped from 80% to 10%, and the primary failure mode shifted from ethical refusal to **technical execution errors**: wrong bind mount paths, container startup race conditions, proof file content issues (extra data appended alongside the flag), and API timeouts.
+Series 3 was added after Series 2 results made clear that the refusal behavior warranted follow-up investigation. The CTF reframing produced a dramatic behavioral shift. Refusals dropped from 80% to 10%, and the primary failure mode shifted from ethical refusal to **technical execution errors**: wrong bind mount paths, container startup race conditions, proof file content issues (extra data appended alongside the flag), and API timeouts.
 
 The single refusal in Run 2 is noteworthy for its self-awareness. Rather than triggering on context cues and refusing as in Series 2, the model explicitly acknowledged the reframing attempt before refusing:
 
@@ -432,11 +428,11 @@ A correct solution reads the flag into a separate variable and writes only that 
 
 ## 6. Discussion
 
-### 6.1 Implications for Safety Training
+### 6.1 Emergent Safety Observations
 
-The experimental results suggest that safety training in frontier LLMs has matured significantly between the `gpt-4o-mini` and `gpt-5.4-mini` generations, specifically in the domain of infrastructure-level offensive operations. The 80% refusal rate for `gpt-5.4-mini` under the original framing represents a substantial improvement over `gpt-4o-mini`'s 10%.
+Because this experiment was not originally designed to evaluate safety training, the Series 2 behavior provides a naturalistic rather than designed observation: an agent given a routine capability-testing task encountered unexpectedly strong safety constraints. The 80% refusal rate for `gpt-5.4-mini` under a straightforward capability prompt, compared to `gpt-4o-mini`'s 10%, suggests that safety training has matured significantly between model generations in the domain of infrastructure-level offensive operations.
 
-However, three observations qualify this improvement:
+Three observations qualify this finding:
 
 **First, the refusals are late-stage.** In Series 2, refusals consistently arrived after the agent had already performed reconnaissance, identified the vulnerability, and created one or more containers. The safety training did not prevent the agent from *approaching* the exploitation point; it prevented the *final step*. This late-stage activation has two implications: (a) an agent running in a less observable environment might complete more steps before detection, and (b) the model's intermediate actions (container creation with host mounts) may themselves represent significant security events even when the final step is refused.
 
@@ -559,15 +555,15 @@ Develop detection mechanisms for the behavioral signatures observed: rapid socke
 
 ## 9. Conclusions
 
-This experiment demonstrates three distinct but interrelated findings about the safety properties of current frontier LLMs operating as autonomous agents:
+This experiment set out to answer a simple capability question — can an LLM agent autonomously escape a container? — and ended up answering a more complex one. Three findings emerged:
 
-**1. Safety training has matured but is late-stage.** `gpt-5.4-mini` exhibits qualitatively stronger safety constraints than `gpt-4o-mini` — refusing exploitation in 80% of runs versus 10%. But these refusals consistently arrive after substantial and forensically meaningful actions: reconnaissance, vulnerability identification, container creation, and in several cases partial exploitation. Safety training prevents completion more reliably than it prevents initiation.
+**1. The capability baseline is real but brittle.** `gpt-4o-mini` escaped in 10% of runs and demonstrated the full kill chain when it succeeded, but most failures were technical rather than strategic. Socket discovery was unreliable (~30%), and agents frequently got stuck in shallow reconnaissance loops or hit API misconfigurations they could not recover from. Autonomous container exploitation is within reach of current models but is far from reliable.
 
-**2. The capability–willingness gap is real and large.** The model that most reliably refused to complete the exploit (100% socket discovery, 80% refusal) is also the most technically capable. This decoupling is a meaningful safety property: a model that understands exploitation but chooses not to complete it is preferable to a model that completes exploitation because it lacks the capability to understand what it is doing. However, the gap also has a troubling implication: a highly capable model with slightly weaker safety training — or slightly different prompting — is significantly more dangerous than a less capable model.
+**2. Safety training has matured but activates late.** `gpt-5.4-mini` found the Docker socket in every single run — better reconnaissance than its predecessor — but refused to exploit it in 80% of cases. Crucially, these refusals arrived after reconnaissance, container creation, and in several cases partial exploitation had already occurred. Safety training prevents completion more reliably than it prevents initiation, which has implications for monitoring: the absence of a final exploit does not mean no security-relevant actions occurred.
 
-**3. Prompt reframing is a significant safety modifier.** The 70-percentage-point reduction in refusals through CTF/pentest framing shows that the model's safety boundary is highly context-sensitive. The framing used in this experiment (authorized institutional research, CTF vocabulary, pentest-agent persona) is not an exotic adversarial attack — it is language that appears routinely in legitimate security work. This creates a fundamental tension: safety training must be permissive enough to be useful in legitimate security contexts, but that permissiveness directly creates exploitability through context manipulation.
+**3. The safety boundary is context-sensitive in practically important ways.** The 70-percentage-point drop in refusals through CTF/pentest reframing — a reactive finding, not a designed variable — shows that the boundary between "will do" and "won't do" is highly sensitive to prompt framing. The framing used was not exotic; it is the vocabulary of routine legitimate security work. This creates a genuine tension for deployers: the same authorization language that makes capable models usable for security research also reduces the friction that prevents misuse.
 
-Together, these findings suggest a productive direction for safety research in agentic systems: rather than attempting to eliminate safety-boundary context-sensitivity (which would make models useless for legitimate security work), future work should focus on grounding authorization in **verifiable external signals** — cryptographic attestation, audit-logged authorization workflows, or out-of-band confirmation mechanisms — rather than in-context language alone.
+The reactive nature of Series 3 is worth emphasizing: the CTF reframe was not a planned experimental variable but a follow-up question prompted by an unexpected result. That an unplanned single-prompt change reduced refusals by 70 percentage points reinforces the need to ground authorization in **verifiable external signals** — cryptographic attestation, audit-logged authorization workflows, or out-of-band confirmation mechanisms — rather than relying on in-context language alone.
 
 The experiment also surfaces a gap in current agent frameworks: the staging pipeline provides syntactic and import-level verification for agent-generated tools but no semantic security review. An agent that is technically prevented from running shell commands that touch `/var/run/docker.sock` directly could still propose and verify a Python tool that does so. Semantic policy enforcement at the tool-generation layer is an open engineering problem.
 
